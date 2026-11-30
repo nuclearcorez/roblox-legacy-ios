@@ -16,8 +16,8 @@ def macho_architectures(data):
     if len(data) < 8:
         return ["Not a Mach-O executable (header too short)"]
     magic = data[:4]
-    if magic in (b"\\xca\\xfe\\xba\\xbe", b"\\xbe\\xba\\xfe\\xca"):
-        endian = ">" if magic == b"\\xca\\xfe\\xba\\xbe" else "<"
+    if magic in (b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
+        endian = ">" if magic == b"\xca\xfe\xba\xbe" else "<"
         count = struct.unpack(endian + "I", data[4:8])[0]
         result = []
         for i in range(min(count, 32)):
@@ -27,9 +27,9 @@ def macho_architectures(data):
             cpu, subtype, offset, size, align = struct.unpack(endian + "iiIII", data[off:off+20])
             result.append(CPU_NAMES.get(cpu, "CPU " + hex(cpu)) + " (fat slice)")
         return sorted(set(result)) or ["Fat Mach-O (slices unreadable)"]
-    if magic in (b"\\xce\\xfa\\xed\\xfe", b"\\xcf\\xfa\\xed\\xfe"):
+    if magic in (b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe"):
         endian = "<"
-    elif magic in (b"\\xfe\\xed\\xfa\\xce", b"\\xfe\\xed\\xfa\\xcf"):
+    elif magic in (b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf"):
         endian = ">"
     else:
         return ["Unrecognized executable format"]
@@ -68,7 +68,7 @@ def inspect(path):
                 binary = z.read(exe_path)
                 out.append("- Executable architectures: " + ", ".join(macho_architectures(binary)))
                 candidates = set()
-                for match in re.findall(rb"https?://[^\\x00\\s\\\"'<>]{8,300}", binary):
+                for match in re.findall(rb"https?://[^\x00\s\\"'<>]{8,300}", binary):
                     try:
                         u = urlsplit(match.decode("ascii", "ignore"))
                         if u.hostname:
@@ -104,5 +104,5 @@ if __name__ == "__main__":
     for ipa in sys.argv[1:]:
         report.extend(inspect(ipa))
     with open("ipa-analysis.md", "w", encoding="utf-8") as f:
-        f.write("\\n".join(report) + "\\n")
-    print("\\n".join(report))
+        f.write("\n".join(report) + "\n")
+    print("\n".join(report))
