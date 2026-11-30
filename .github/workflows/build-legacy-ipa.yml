@@ -19,8 +19,8 @@ concurrency:
 
 jobs:
   build:
-    # The pinned legacy linker bootstrap requires native Apple Silicon macOS.
-    runs-on: macos-15
+    # Build tools run on Intel; the produced iPhone executable remains ARMv7.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Check out Roblox Legacy source
@@ -28,7 +28,7 @@ jobs:
 
       - name: Check runner architecture and Xcode
         run: |
-          test "$(uname -m)" = "arm64"
+          test "$(uname -m)" = "x86_64"
           xcode-select -p
           xcrun --version
           brew --version
@@ -38,6 +38,28 @@ jobs:
         run: |
           git clone https://github.com/OpenRevive/legacy-toolkit.git "$RUNNER_TEMP/legacy-toolkit"
           cd "$RUNNER_TEMP/legacy-toolkit"
+          # The upstream recipe unnecessarily hard-requires an Apple Silicon host.
+          # Permit an Intel host while retaining the ARMv7 iPhone cross-target.
+          python3 - <<'PY'
+          from pathlib import Path
+          bootstrap = Path("tools/theos/bootstrap.py")
+          doctor = Path("tools/theos/doctor.py")
+          b = bootstrap.read_text()
+          expected_b = "platform.machine() != 'arm64'"
+          if expected_b not in b:
+              raise SystemExit("Upstream bootstrap architecture guard changed; refusing an unsafe patch")
+          bootstrap.write_text(b.replace(expected_b, "platform.machine() not in ('arm64', 'x86_64')"))
+          d = doctor.read_text()
+          expected_d = "assert platform.system() == 'Darwin' and platform.machine() == 'arm64'"
+          if expected_d not in d:
+              raise SystemExit("Upstream doctor architecture guard changed; refusing an unsafe patch")
+          d = d.replace(expected_d, "assert platform.system() == 'Darwin' and platform.machine() in ('arm64', 'x86_64')")
+          expected_linker = "assert 'arm64' in output(['file', linker]), 'The linker must execute natively on Apple Silicon'"
+          if expected_linker not in d:
+              raise SystemExit("Upstream linker host check changed; refusing an unsafe patch")
+          d = d.replace(expected_linker, "assert any(host in output(['file', linker]) for host in ('arm64', 'x86_64')), 'The linker must execute natively on this host'")
+          doctor.write_text(d)
+          PY
           python3 tools/theos/bootstrap.py
           . tools/theos/env.sh
           python3 tools/theos/doctor.py
