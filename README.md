@@ -4,6 +4,10 @@ Experimental native client research for **iPhone 5 / iOS 6.1.4 / ARMv7**.
 
 The goal is to investigate whether a legacy-compatible client can reach Roblox services. This repository is not yet a functioning game client and does not currently produce an installable IPA.
 
+## Rebuild direction
+
+The active rebuild plan is documented in [docs/rebuild-architecture.md](docs/rebuild-architecture.md). The target remains ARMv7 / iOS 6.1.4. We are rebuilding the app shell and service compatibility layer cleanly; the historical IPA is a research reference, not code to redistribute. No working multiplayer client or installable IPA is claimed yet.
+
 ## Current source
 
 - A minimal UIKit application shell targeting the iOS 6 era.
