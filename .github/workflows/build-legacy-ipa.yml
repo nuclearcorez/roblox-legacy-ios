@@ -54,9 +54,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile
-          app = Path("build/.theos/_/Applications/RobloxLegacy.app")
+          app = Path("build/.theos/obj/RobloxLegacy.app")
           if not app.is_dir():
-              raise SystemExit("Theos did not stage RobloxLegacy.app")
+              raise SystemExit("Theos did not compile RobloxLegacy.app")
           if not (app / "Info.plist").is_file():
               raise SystemExit("Built app is missing Info.plist")
           out = Path("dist/RobloxLegacy-ARMv7-iOS6.ipa")
