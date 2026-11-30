@@ -33,6 +33,14 @@ jobs:
         run: |
           python3 tools/inspect_ipa.py legacy-ios6.ipa modern-reference.ipa
 
+      - name: Upload iOS 6 IPA for binary analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-ios6-ipa
+          path: legacy-ios6.ipa
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Upload inspection report
         uses: actions/upload-artifact@v4
         with:
