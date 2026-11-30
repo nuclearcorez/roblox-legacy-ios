@@ -79,8 +79,23 @@ jobs:
           app = Path("build/.theos/obj/armv7/RobloxLegacy.app")
           if not app.is_dir():
               raise SystemExit("Theos did not compile RobloxLegacy.app")
-          if not (app / "Info.plist").is_file():
-              raise SystemExit("Built app is missing Info.plist")
+          # Theos linked the executable but did not stage the app's plist.
+          # Install the repository's plist into the bundle and resolve build settings.
+          import plistlib
+          source_plist = Path("RobloxLegacy/Info.plist")
+          if not source_plist.is_file():
+              raise SystemExit("Source Info.plist is missing: " + str(source_plist))
+          with source_plist.open("rb") as stream:
+              info = plistlib.load(stream)
+          info["CFBundleExecutable"] = "RobloxLegacy"
+          info["CFBundleIdentifier"] = "com.nuclearcorez.RobloxLegacy"
+          info["MinimumOSVersion"] = "6.0"
+          with (app / "Info.plist").open("wb") as stream:
+              plistlib.dump(info, stream, fmt=plistlib.FMT_XML, sort_keys=True)
+          with (app / "Info.plist").open("rb") as stream:
+              plistlib.load(stream)
+          if not (app / "RobloxLegacy").is_file():
+              raise SystemExit("Built app bundle is missing its RobloxLegacy executable")
           out = Path("dist/RobloxLegacy-ARMv7-iOS6.ipa")
           out.parent.mkdir(parents=True, exist_ok=True)
           with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
