@@ -49,12 +49,12 @@ if minimum > (6, 1, 4):
 
 data = open(binary, "rb").read(4096)
 armv7 = False
-if len(data) >= 12 and data[:4] in (b"\\xce\\xfa\\xed\\xfe", b"\\xfe\\xed\\xfa\\xce"):
-    endian = "<" if data[:4] == b"\\xce\\xfa\\xed\\xfe" else ">"
+if len(data) >= 12 and data[:4] in (b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce"):
+    endian = "<" if data[:4] == b"\xce\xfa\xed\xfe" else ">"
     cpu, subtype = struct.unpack_from(endian + "II", data, 4)
     armv7 = cpu == 12 and (subtype & 0xff) == 9
-elif len(data) >= 8 and data[:4] in (b"\\xca\\xfe\\xba\\xbe", b"\\xbe\\xba\\xfe\\xca"):
-    endian = ">" if data[:4] == b"\\xca\\xfe\\xba\\xbe" else "<"
+elif len(data) >= 8 and data[:4] in (b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
+    endian = ">" if data[:4] == b"\xca\xfe\xba\xbe" else "<"
     count = struct.unpack_from(endian + "I", data, 4)[0]
     if count > 64:
         raise SystemExit("ERROR: Invalid universal Mach-O header.")
