@@ -1,0 +1,36 @@
+name: Inspect Roblox IPA releases
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download iOS 6 baseline IPA
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/nuclearcorez/roblox-legacy-ios/releases/download/Roblox/ROBLOX_2.172.52864_ios_6.0.ipa" \
+            --output legacy-ios6.ipa
+
+      - name: Download modern reference IPA
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/nuclearcorez/roblox-legacy-ios/releases/download/Robloxnew/com.roblox.robloxmobile-2.748.1526-Decrypted.ipa" \
+            --output modern-reference.ipa
+
+      - name: Inspect IPA metadata and executable architectures
+        run: |
+          python3 tools/inspect_ipa.py legacy-ios6.ipa modern-reference.ipa
+
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox-ipa-analysis
+          path: ipa-analysis.md
+          if-no-files-found: error
+          retention-days: 30
