@@ -14,7 +14,7 @@ The intended Theos build target and required legacy SDK/toolchain are documented
 
 ## Current source
 
-- A minimal UIKit application shell targeting the iOS 6 era.
+- An iOS 6-style UIKit interface prototype with Games, Favorites, search filtering, and Diagnostics tabs. This is a clean reconstruction of the legacy-era layout, not a pixel-perfect extraction of the proprietary original UI.
 - An HTTPS JSON request helper that retains normal TLS certificate validation.
 - An IPA inspection script and a manual GitHub Actions workflow.
 
@@ -37,7 +37,7 @@ A real multiplayer client requires a compatible game engine and an understood, s
 
 ## Build status
 
-There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
+The tabbed interface source is now implemented, but it has not yet been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
 
 ## Security and ownership
 
