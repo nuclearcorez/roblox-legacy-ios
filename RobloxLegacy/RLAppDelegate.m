@@ -12,6 +12,7 @@
     NSString *_screenTitle;
     RLRobloxAPI *_api;
     BOOL _showDiagnostics;
+    BOOL _awaitingMetadataAfterSearch;
 }
 - (id)initWithTitle:(NSString *)title diagnostics:(BOOL)diagnostics;
 - (void)loadMetadataForUniverseIDs:(NSArray *)universeIDs;
@@ -44,8 +45,8 @@
                 @"Sign-in and account sync are not implemented", nil];
         } else {
             _allRows = [[NSArray alloc] initWithObjects:
-                @"Enter universe IDs to load public metadata",
-                @"This is not the global Discover feed", nil];
+                @"Search Roblox to find public experiences",
+                @"Results come from Roblox public search and metadata APIs", nil];
         }
         _visibleRows = [_allRows retain];
     }
@@ -60,7 +61,7 @@
     if (!_showDiagnostics) {
         _searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, root.bounds.size.width, 44)];
         _searchBar.delegate = self;
-        _searchBar.placeholder = @"Filter loaded experiences";
+        _searchBar.placeholder = @"Search Roblox experiences";
         _searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
         [root addSubview:_searchBar];
     }
@@ -150,6 +151,25 @@
 
 - (void)robloxAPI:(RLRobloxAPI *)api didLoadJSON:(id)object
 {
+    if (_awaitingMetadataAfterSearch) {
+        _awaitingMetadataAfterSearch = NO;
+        NSArray *universeIDs = [RLDiscoveryAdapter universeIDsFromSearchResponse:object];
+        if ([universeIDs count] == 0) {
+            self.navigationItem.prompt = nil;
+            [self showMessage:@"No games found" message:@"Roblox search returned no supported experience results. Try another search term."];
+            return;
+        }
+        NSURL *metadataURL = [RLDiscoveryAdapter metadataURLForUniverseIDs:universeIDs];
+        if (!metadataURL) {
+            self.navigationItem.prompt = nil;
+            [self showMessage:@"Search error" message:@"Could not build the metadata request."];
+            return;
+        }
+        [_api GETPublicJSONAtURL:metadataURL];
+        self.navigationItem.prompt = @"Loading game details…";
+        return;
+    }
+
     NSError *error = nil;
     NSArray *loaded = [RLDiscoveryAdapter experiencesFromMetadataResponse:object error:&error];
     self.navigationItem.prompt = nil;
@@ -179,8 +199,9 @@
 
 - (void)robloxAPI:(RLRobloxAPI *)api didFailWithError:(NSError *)error
 {
+    _awaitingMetadataAfterSearch = NO;
     self.navigationItem.prompt = nil;
-    [self showMessage:@"Metadata request failed" message:[error localizedDescription]];
+    [self showMessage:@"Roblox request failed" message:[error localizedDescription]];
 }
 
 - (void)showMessage:(NSString *)title message:(NSString *)message
@@ -213,6 +234,26 @@
     cell.accessoryType = (!_showDiagnostics && [_experiences count] > 0) ?
         UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     return cell;
+}
+
+- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
+{
+    [searchBar resignFirstResponder];
+    NSString *keyword = [[searchBar.text stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]] copy];
+    if ([keyword length] == 0)
+        return;
+
+    NSURL *url = [RLDiscoveryAdapter searchURLForKeyword:keyword];
+    [keyword release];
+    if (!url) {
+        [self showMessage:@"Search error" message:@"The search term could not be encoded."];
+        return;
+    }
+
+    _awaitingMetadataAfterSearch = YES;
+    [_api GETPublicJSONAtURL:url];
+    self.navigationItem.prompt = @"Searching Roblox…";
 }
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText

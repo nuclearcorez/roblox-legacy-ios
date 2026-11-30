@@ -1,6 +1,12 @@
 #import <Foundation/Foundation.h>
 
 @interface RLDiscoveryAdapter : NSObject
+// Builds an unauthenticated Roblox omni-search URL for a keyword.
++ (NSURL *)searchURLForKeyword:(NSString *)keyword;
+
+// Extracts universe IDs from the nested omni-search response.
++ (NSArray *)universeIDsFromSearchResponse:(id)response;
+
 // Builds the public experience-metadata URL for known universe IDs.
 // This is metadata lookup, not the global Discover feed.
 + (NSURL *)metadataURLForUniverseIDs:(NSArray *)universeIDs;

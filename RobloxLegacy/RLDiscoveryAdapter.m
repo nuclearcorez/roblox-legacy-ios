@@ -1,7 +1,60 @@
 #import "RLDiscoveryAdapter.h"
 #import "RLExperience.h"
 
+static void RLCollectUniverseIDs(id value, NSMutableArray *results)
+{
+    if ([value isKindOfClass:[NSArray class]]) {
+        for (id child in (NSArray *)value)
+            RLCollectUniverseIDs(child, results);
+        return;
+    }
+    if (![value isKindOfClass:[NSDictionary class]])
+        return;
+
+    NSDictionary *dictionary = (NSDictionary *)value;
+    id name = [dictionary objectForKey:@"name"];
+    id identifier = [dictionary objectForKey:@"universeId"];
+    if (!identifier) identifier = [dictionary objectForKey:@"universeID"];
+    if (!identifier) identifier = [dictionary objectForKey:@"id"];
+
+    if ([name isKindOfClass:[NSString class]] &&
+        [identifier respondsToSelector:@selector(longLongValue)]) {
+        long long number = [identifier longLongValue];
+        if (number > 0) {
+            NSNumber *candidate = [NSNumber numberWithLongLong:number];
+            if (![results containsObject:candidate])
+                [results addObject:candidate];
+        }
+    }
+
+    for (id child in [dictionary allValues])
+        RLCollectUniverseIDs(child, results);
+}
+
 @implementation RLDiscoveryAdapter
+
++ (NSURL *)searchURLForKeyword:(NSString *)keyword
+{
+    if (![keyword isKindOfClass:[NSString class]] || [keyword length] == 0)
+        return nil;
+    NSString *escaped = [keyword stringByAddingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
+    if (![escaped length])
+        return nil;
+    NSString *urlString = [NSString stringWithFormat:
+        @"https://apis.roblox.com/search-api/omni-search?searchQuery=%@&sessionId=robloxlegacy-ios&pageType=all",
+        escaped];
+    return [NSURL URLWithString:urlString];
+}
+
++ (NSArray *)universeIDsFromSearchResponse:(id)response
+{
+    NSMutableArray *results = [NSMutableArray array];
+    RLCollectUniverseIDs(response, results);
+    if ([results count] > 25)
+        return [results subarrayWithRange:NSMakeRange(0, 25)];
+    return results;
+}
+
 
 + (NSURL *)metadataURLForUniverseIDs:(NSArray *)universeIDs
 {

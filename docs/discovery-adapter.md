@@ -2,6 +2,12 @@
 
 ## What is implemented
 
+The app now has a keyword-search path using Roblox's unauthenticated omni-search endpoint:
+
+`GET https://apis.roblox.com/search-api/omni-search?searchQuery=...&sessionId=...&pageType=all`
+
+The adapter recursively extracts candidate universe IDs from nested search results, then asks the public games metadata endpoint for canonical titles, player counts, visits, and root place IDs. The Games search bar submits on the keyboard's Search action. Search result schema is not a stable documented contract, so this parser is defensive and must be validated against live responses on the target device.
+
 `RLExperience` is a small legacy-compatible model for public experience metadata. It maps the `id`, `rootPlaceId`, `name`, `description`, `playing`, `maxPlayers`, and `visits` fields from Roblox's games metadata response.
 
 `RLDiscoveryAdapter` currently does two deliberately narrow jobs:
@@ -13,13 +19,13 @@ Roblox's current Creator Hub reference lists `GET /v1/games` as an experimental 
 
 ## What is not implemented
 
-- A verified global Discover feed.
+- A full home-page Explore/Discover feed with curated sorts and pagination.
 - Search ranking, categories, recommendations, or pagination.
 - Thumbnails and icons.
 - Authentication, favorites, joining, or game-server transport.
 - UI wiring or a tested live request on iOS 6.1.4.
 
-Roblox announced newer Explore and omni-search routes for its Discover experience in a Developer Forum post. Those routes are not equivalent to the documented metadata lookup and may change. They are intentionally not hard-coded as a production dependency until their current request parameters, response schema, and compatibility requirements are verified.
+Roblox announced the Explore and omni-search routes for its Discover experience in a Developer Forum post. The omni-search route is now wired for keyword search; the Explore sorts route is still not implemented. These are not stable documented contracts and may change. See https://devforum.roblox.com/t/official-list-of-deprecated-web-endpoints/62889/59.
 
 ## iOS 6 compatibility notes
 
