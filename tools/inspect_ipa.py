@@ -68,7 +68,7 @@ def inspect(path):
                 binary = z.read(exe_path)
                 out.append("- Executable architectures: " + ", ".join(macho_architectures(binary)))
                 candidates = set()
-                for match in re.findall(rb"https?://[^\x00\s\\"'<>]{8,300}", binary):
+                for match in re.findall(rb"https?://[^\x00\s\x22\x27<>]{8,300}", binary):
                     try:
                         u = urlsplit(match.decode("ascii", "ignore"))
                         if u.hostname:
