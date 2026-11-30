@@ -2,32 +2,35 @@
 
 Experimental native client research for **iPhone 5 / iOS 6.1.4 / ARMv7**.
 
-The goal is to connect to real Roblox services. This repository is a starting scaffold, not a functioning Roblox client or an installable IPA.
+The goal is to investigate whether a legacy-compatible client can reach Roblox services. This repository is not yet a functioning game client and does not currently produce an installable IPA.
 
-## Current status
+## Current source
 
-- [x] Confirm target device and create repository
-- [x] Add a minimal iOS 6 UIKit application shell
-- [x] Add a small HTTP/JSON transport helper for public endpoints
-- [ ] Verify current Roblox public API endpoints and response formats
-- [ ] Implement game discovery and search
-- [ ] Investigate supported account authentication
-- [ ] Research the live game join handshake and networking
-- [ ] Identify or develop a compatible 3D engine
-- [ ] Produce and test a signed ARMv7 IPA on real hardware
+- A minimal UIKit application shell targeting the iOS 6 era.
+- An HTTPS JSON request helper that retains normal TLS certificate validation.
+- An IPA inspection script and a manual GitHub Actions workflow.
 
-## Hard constraints
+## Inspect the two reference IPAs
 
-The iPhone 5 is a 32-bit ARMv7 device. Current Roblox clients target much newer iOS releases and cannot simply be installed on iOS 6. Public web API access is separate from game-server joining. A working game join requires a compatible engine, asset pipeline, authentication/session flow, and real-time networking protocol.
+Open **Actions → Inspect Roblox IPA releases → Run workflow**. When it finishes, open the roblox-ipa-analysis artifact and read ipa-analysis.md.
 
-iOS 6's TLS stack is obsolete and may not negotiate with current Roblox HTTPS endpoints. This project must test that limitation honestly. Do not work around it by disabling certificate validation. If a TLS compatibility service becomes necessary, it must not collect Roblox passwords or session cookies.
+The workflow downloads these public release assets for analysis:
 
-## Build notes
+- ROBLOX_2.172.52864_ios_6.0.ipa — legacy baseline.
+- com.roblox.robloxmobile-2.748.1526-Decrypted.ipa — modern comparison reference.
 
-The source uses manual reference counting and APIs available in the iOS 6 era. Build with a toolchain that still has an iOS SDK and ARMv7 support. Recent Xcode releases may have removed the required 32-bit device support. A successful modern simulator build does not prove an iPhone 5 IPA works.
+The workflow reports app metadata, executable CPU architecture, bundled frameworks, and URL host/path hints. It does not publish either app's executable, assets, or other proprietary contents.
 
-## Security
+## Engineering constraints
 
-Never commit passwords, .ROBLOSECURITY cookies, join tickets, private tokens, or signing credentials. Use only your own account and respect Roblox's terms and security controls.
+The iPhone 5 uses 32-bit ARMv7. A modern Roblox IPA cannot simply be installed on iOS 6, and copying modern API URLs into an old app does not create game compatibility. Public game discovery, authentication, joining, asset delivery, and real-time gameplay are separate engineering problems.
 
-This is an independent, unofficial compatibility project and is not affiliated with Roblox.
+A real multiplayer client requires a compatible game engine and an understood, supported session/network protocol. The old iOS TLS stack may also be unable to negotiate with current HTTPS services. Do not disable certificate validation or collect passwords, .ROBLOSECURITY cookies, join tickets, or private tokens.
+
+## Build status
+
+There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
+
+## Security and ownership
+
+Do not commit IPA files, credentials, signing certificates, provisioning profiles, or private session data. Keep Roblox proprietary binaries and assets out of this source repository. This is an independent, unofficial research project and is not affiliated with Roblox.
