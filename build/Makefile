@@ -14,7 +14,7 @@ include $(THEOS)/makefiles/common.mk
 
 APPLICATION_NAME := RobloxLegacy
 RobloxLegacy_FILES := ../RobloxLegacy/main.m ../RobloxLegacy/RLAppDelegate.m ../RobloxLegacy/RLRobloxAPI.m ../RobloxLegacy/RLExperience.m ../RobloxLegacy/RLDiscoveryAdapter.m
-RobloxLegacy_FRAMEWORKS := UIKit Foundation
+RobloxLegacy_FRAMEWORKS := UIKit Foundation CoreGraphics
 RobloxLegacy_CFLAGS := -fno-objc-arc
 RobloxLegacy_LDFLAGS := -fuse-ld=$(THEOS_LEGACY_PREFIX)/bin/arm-apple-darwin11-ld -mlinker-version=450 -Wl,-no_data_const -Wl,-no_fixup_chains -Wl,-sdk_version,6.1
 RobloxLegacy_USE_MODULES := 0
