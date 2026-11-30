@@ -25,7 +25,8 @@ The old client binary appears to contain a native Roblox engine, but this reposi
 
 2. **Modern-service compatibility layer**
    - Study modern-client behavior and official/public documentation to identify current service contracts.
-   - Implement verified discovery, metadata, and other permitted service calls with explicit request/response models and fixture tests.
+   - Implement verified metadata and other permitted service calls with explicit request/response models and fixture tests.
+   - Keep global Discover/search separate from metadata lookup: the current adapter only fetches details for already-known universe IDs; it does not claim to implement the Discover feed.
    - Translate modern responses into the legacy UI's data model; isolate version-specific endpoint logic behind adapters.
    - HTTPS only with normal certificate validation. Do not assume modern endpoints work on iOS 6; test TLS and server requirements on-device.
    - Authentication and session creation require an official, safe, supported flow. Never ask users to paste passwords, .ROBLOSECURITY cookies, join tickets, or private tokens into the app.
@@ -55,6 +56,7 @@ The old client binary appears to contain a native Roblox engine, but this reposi
 - [ ] Install and launch on a physical iPhone 5 running iOS 6.1.4.
 
 ### M2 — Public service compatibility
+- [x] Add an `RLExperience` model and URL/response adapter for public metadata lookup by known universe IDs.
 - [ ] Compare modern-client behavior with official documentation and identify currently supported service contracts.
 - [ ] Implement only verified request/response formats behind versioned adapters.
 - [ ] Translate verified service data into the legacy UI's models.
@@ -74,6 +76,6 @@ The old client binary appears to contain a native Roblox engine, but this reposi
 
 ## Current truth
 
-This repository currently contains a small Objective-C UIKit shell, a generic HTTPS JSON helper, IPA inspection tooling, and static-analysis notes. It does not yet contain a full Roblox client, a compatible game engine source tree, a verified iOS 6 build pipeline, or a working login/join implementation.
+This repository currently contains a small Objective-C UIKit shell, a generic HTTPS JSON helper, an `RLExperience` metadata model and parser for known universe IDs, IPA inspection tooling, and static-analysis notes. The metadata adapter is not a global Discover feed and is not yet wired into the UI or live-tested. The repository does not yet contain a full Roblox client, a compatible game engine source tree, a verified iOS 6 build pipeline, or a working login/join implementation.
 
 A modern ARM64 executable cannot be converted into ARMv7 by deleting files. The practical route is to preserve the ARMv7 target, implement a clean compatibility layer, and separately solve the engine and server-protocol compatibility problems.
