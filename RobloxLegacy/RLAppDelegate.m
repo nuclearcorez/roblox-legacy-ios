@@ -1,14 +1,20 @@
 #import "RLAppDelegate.h"
+#import "RLRobloxAPI.h"
+#import "RLDiscoveryAdapter.h"
+#import "RLExperience.h"
 
-@interface RLHomeViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate> {
+@interface RLHomeViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate, UIAlertViewDelegate, RLRobloxAPIRequestDelegate> {
     UITableView *_tableView;
     UISearchBar *_searchBar;
     NSArray *_allRows;
     NSArray *_visibleRows;
+    NSArray *_experiences;
     NSString *_screenTitle;
+    RLRobloxAPI *_api;
     BOOL _showDiagnostics;
 }
 - (id)initWithTitle:(NSString *)title diagnostics:(BOOL)diagnostics;
+- (void)loadMetadataForUniverseIDs:(NSArray *)universeIDs;
 @end
 
 @implementation RLHomeViewController
@@ -19,12 +25,17 @@
     if (self) {
         _screenTitle = [title copy];
         _showDiagnostics = diagnostics;
+        _api = [[RLRobloxAPI alloc] init];
+        _api.delegate = self;
+        _experiences = [[NSArray alloc] init];
+
         if (diagnostics) {
             _allRows = [[NSArray alloc] initWithObjects:
                 @"Device: iPhone 5 / ARMv7",
                 @"Target OS: iOS 6.1.4",
                 @"Client UI: local prototype",
-                @"Service adapter: not connected",
+                @"Metadata adapter: known-ID lookup only",
+                @"Global Discover: not implemented",
                 @"Game engine: not integrated",
                 @"Session status: not connected", nil];
         } else if ([title isEqualToString:@"Favorites"]) {
@@ -33,11 +44,8 @@
                 @"Sign-in and account sync are not implemented", nil];
         } else {
             _allRows = [[NSArray alloc] initWithObjects:
-                @"Discover",
-                @"Popular experiences",
-                @"Recently played",
-                @"Featured experiences",
-                @"Search Roblox experiences", nil];
+                @"Enter universe IDs to load public metadata",
+                @"This is not the global Discover feed", nil];
         }
         _visibleRows = [_allRows retain];
     }
@@ -52,7 +60,7 @@
     if (!_showDiagnostics) {
         _searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, root.bounds.size.width, 44)];
         _searchBar.delegate = self;
-        _searchBar.placeholder = @"Search experiences";
+        _searchBar.placeholder = @"Filter loaded experiences";
         _searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
         [root addSubview:_searchBar];
     }
@@ -65,6 +73,121 @@
     _tableView.delegate = self;
     [root addSubview:_tableView];
     self.view = root;
+}
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    if (!_showDiagnostics && [_screenTitle isEqualToString:@"Games"]) {
+        self.navigationItem.rightBarButtonItem = [[[UIBarButtonItem alloc]
+            initWithTitle:@"Load IDs" style:UIBarButtonItemStylePlain
+            target:self action:@selector(promptForUniverseIDs)] autorelease];
+    }
+}
+
+- (void)promptForUniverseIDs
+{
+    UIAlertView *alert = [[[UIAlertView alloc] initWithTitle:@"Load experience metadata"
+        message:@"Enter one or more numeric universe IDs, separated by commas. This does not search all Roblox experiences."
+        delegate:self cancelButtonTitle:@"Cancel" otherButtonTitles:@"Load", nil] autorelease];
+    alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+    UITextField *field = [alert textFieldAtIndex:0];
+    field.placeholder = @"Universe IDs";
+    field.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
+    [alert show];
+}
+
+- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex
+{
+    if (buttonIndex != 1)
+        return;
+
+    NSString *raw = [[alertView textFieldAtIndex:0] text];
+    NSArray *parts = [raw componentsSeparatedByString:@","];
+    NSMutableArray *ids = [NSMutableArray array];
+    NSEnumerator *enumerator = [parts objectEnumerator];
+    NSString *part = nil;
+    while ((part = [enumerator nextObject])) {
+        NSString *trimmed = [part stringByTrimmingCharactersInSet:
+            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if ([trimmed length] == 0)
+            continue;
+        NSScanner *scanner = [NSScanner scannerWithString:trimmed];
+        long long value = 0;
+        if (![scanner scanLongLong:&value] || ![scanner isAtEnd] || value <= 0) {
+            UIAlertView *errorAlert = [[[UIAlertView alloc] initWithTitle:@"Invalid ID"
+                message:@"Use positive numeric universe IDs separated by commas."
+                delegate:nil cancelButtonTitle:@"OK" otherButtonTitles:nil] autorelease];
+            [errorAlert show];
+            return;
+        }
+        [ids addObject:[NSNumber numberWithLongLong:value]];
+        if ([ids count] > 25) {
+            UIAlertView *errorAlert = [[[UIAlertView alloc] initWithTitle:@"Too many IDs"
+                message:@"Load no more than 25 universe IDs at a time."
+                delegate:nil cancelButtonTitle:@"OK" otherButtonTitles:nil] autorelease];
+            [errorAlert show];
+            return;
+        }
+    }
+    [self loadMetadataForUniverseIDs:ids];
+}
+
+- (void)loadMetadataForUniverseIDs:(NSArray *)universeIDs
+{
+    NSURL *url = [RLDiscoveryAdapter metadataURLForUniverseIDs:universeIDs];
+    if (!url) {
+        UIAlertView *alert = [[[UIAlertView alloc] initWithTitle:@"No valid IDs"
+            message:@"Enter one or more positive numeric universe IDs."
+            delegate:nil cancelButtonTitle:@"OK" otherButtonTitles:nil] autorelease];
+        [alert show];
+        return;
+    }
+
+    [_api GETPublicJSONAtURL:url];
+    self.navigationItem.prompt = @"Loading public metadata…";
+}
+
+- (void)robloxAPI:(RLRobloxAPI *)api didLoadJSON:(id)object
+{
+    NSError *error = nil;
+    NSArray *loaded = [RLDiscoveryAdapter experiencesFromMetadataResponse:object error:&error];
+    self.navigationItem.prompt = nil;
+    if (!loaded) {
+        [self showMessage:@"Metadata response error" message:[error localizedDescription]];
+        return;
+    }
+
+    [_experiences release];
+    _experiences = [loaded copy];
+    NSMutableArray *rows = [NSMutableArray array];
+    NSEnumerator *enumerator = [_experiences objectEnumerator];
+    RLExperience *experience = nil;
+    while ((experience = [enumerator nextObject])) {
+        NSString *row = [NSString stringWithFormat:@"%@  ·  %ld playing",
+            experience.name, (long)experience.playing];
+        [rows addObject:row];
+    }
+    if ([rows count] == 0)
+        [rows addObject:@"No experience metadata was returned."];
+    [_allRows release];
+    _allRows = [rows copy];
+    [_visibleRows release];
+    _visibleRows = [_allRows retain];
+    [_tableView reloadData];
+}
+
+- (void)robloxAPI:(RLRobloxAPI *)api didFailWithError:(NSError *)error
+{
+    self.navigationItem.prompt = nil;
+    [self showMessage:@"Metadata request failed" message:[error localizedDescription]];
+}
+
+- (void)showMessage:(NSString *)title message:(NSString *)message
+{
+    UIAlertView *alert = [[[UIAlertView alloc] initWithTitle:title message:message
+        delegate:nil cancelButtonTitle:@"OK" otherButtonTitles:nil] autorelease];
+    [alert show];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
@@ -83,13 +206,12 @@
     NSString *value = [_visibleRows objectAtIndex:indexPath.row];
     cell.textLabel.text = value;
     cell.textLabel.font = [UIFont boldSystemFontOfSize:15.0];
-    cell.detailTextLabel.text = _showDiagnostics ? @"Current build information" : @"Service connection not configured";
+    cell.detailTextLabel.text = _showDiagnostics ? @"Current build information" :
+        @"Public metadata only — joining is not available";
     cell.detailTextLabel.textColor = [UIColor grayColor];
     cell.selectionStyle = _showDiagnostics ? UITableViewCellSelectionStyleNone : UITableViewCellSelectionStyleBlue;
-    if (!_showDiagnostics && indexPath.row > 0)
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    else
-        cell.accessoryType = UITableViewCellAccessoryNone;
+    cell.accessoryType = (!_showDiagnostics && [_experiences count] > 0) ?
+        UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     return cell;
 }
 
@@ -113,18 +235,30 @@
     if (_showDiagnostics)
         return;
 
-    UIAlertView *alert = [[[UIAlertView alloc] initWithTitle:@"Not connected"
-        message:@"The legacy interface is in place, but the modern service adapter and game engine are not implemented yet."
-        delegate:nil cancelButtonTitle:@"OK" otherButtonTitles:nil] autorelease];
-    [alert show];
+    if ([_experiences count] > indexPath.row) {
+        RLExperience *experience = [_experiences objectAtIndex:indexPath.row];
+        NSString *details = [NSString stringWithFormat:
+            @"Universe ID: %lld\nRoot place ID: %lld\nPlaying: %ld\nMax players: %ld\nVisits: %lld\n\nThis build only loads public metadata. It cannot launch or join a game yet.",
+            experience.universeID, experience.rootPlaceID, (long)experience.playing,
+            (long)experience.maxPlayers, experience.visits];
+        [self showMessage:experience.name message:details];
+        return;
+    }
+
+    [self showMessage:@"Not connected"
+        message:@"Only known-ID public metadata lookup is implemented. Global discovery, authentication, and the game engine are not connected."];
 }
 
 - (void)dealloc
 {
+    [_api cancel];
+    _api.delegate = nil;
+    [_api release];
     [_tableView release];
     [_searchBar release];
     [_allRows release];
     [_visibleRows release];
+    [_experiences release];
     [_screenTitle release];
     [super dealloc];
 }
