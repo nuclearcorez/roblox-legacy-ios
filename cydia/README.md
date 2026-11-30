@@ -6,20 +6,20 @@ This directory is the source for the project's APT/Cydia repository.
 
 After GitHub Pages is enabled and the publishing workflow succeeds, add this source in Cydia:
 
-`https://nuclearcorez.github.io/roblox-legacy-ios/`
+`https://nuclearcorez.github.io/repo/`
 
 ## Status
 
-The APT repository publisher is being set up, but there is **no installable Roblox Legacy .deb package yet**. The app source is still research-stage and does not produce a working iOS 6 IPA. The repository index will remain empty until a legitimate, independently built package is added.
+The APT repository publisher is being set up, but there is **no installable Roblox Legacy .deb package yet**. A packaging script is now available at [package-deb.sh](package-deb.sh); it validates a compiled ARMv7 app bundle before creating a Debian package. The app source is still research-stage and does not produce a verified iOS 6 app. The repository index must remain empty until a legitimate, independently built package is added.
 
 Do not put Roblox's proprietary IPA, executable, assets, credentials, session cookies, or signing certificates in this repository.
 
 ## Add a package later
 
-1. Build an independently authored Debian package for the target device.
-2. Confirm its control metadata uses `Architecture: iphoneos-arm` for the 32-bit iOS 6 target.
-3. Place the finished `.deb` in `cydia/debs/`.
-4. Push it to the default branch. The publishing workflow regenerates `Packages`, `Packages.gz`, and `Release`, then deploys the APT repository to GitHub Pages.
+1. Build and verify an independently authored ARMv7 app bundle for the target device. See [build/README.md](../build/README.md).
+2. Run [package-deb.sh](package-deb.sh) to create the .deb. See [PACKAGING.md](PACKAGING.md).
+3. Confirm its control metadata uses `Architecture: iphoneos-arm` for the 32-bit iOS 6 target.
+4. Publish the finished `.deb` into the separate Pages repository at `repo/debs/` (or the configured repository host), then regenerate `Packages` and `Packages.gz`.
 
 ## Enable GitHub Pages
 
