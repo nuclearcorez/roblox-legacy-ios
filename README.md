@@ -15,8 +15,11 @@ The intended Theos build target and required legacy SDK/toolchain are documented
 ## Current source
 
 - An iOS 6-style UIKit interface prototype with Games, Favorites, search filtering, and Diagnostics tabs. This is a clean reconstruction of the legacy-era layout, not a pixel-perfect extraction of the proprietary original UI.
+- A typed `RLExperience` model and `RLDiscoveryAdapter` that build metadata URLs for known universe IDs and parse the public games metadata response. See [docs/discovery-adapter.md](docs/discovery-adapter.md).
 - An HTTPS JSON request helper that retains normal TLS certificate validation.
 - An IPA inspection script and a manual GitHub Actions workflow.
+
+**Important:** the metadata adapter does not implement Roblox's global Discover feed, search, authentication, joining, or gameplay. It has not yet been wired into the UI or tested against a live iOS 6 device.
 
 ## Inspect the two reference IPAs
 
@@ -31,13 +34,13 @@ The workflow reports app metadata, executable CPU architecture, bundled framewor
 
 ## Engineering constraints
 
-The iPhone 5 uses 32-bit ARMv7. A modern Roblox IPA cannot simply be installed on iOS 6, and copying modern API URLs into an old app does not create game compatibility. Public game discovery, authentication, joining, asset delivery, and real-time gameplay are separate engineering problems.
+The iPhone 5 uses 32-bit ARMv7. A modern Roblox IPA cannot simply be installed on iOS 6, and copying modern API URLs into an old app does not create game compatibility. Public game discovery, metadata, authentication, joining, asset delivery, and real-time gameplay are separate engineering problems.
 
 A real multiplayer client requires a compatible game engine and an understood, supported session/network protocol. The old iOS TLS stack may also be unable to negotiate with current HTTPS services. Do not disable certificate validation or collect passwords, .ROBLOSECURITY cookies, join tickets, or private tokens.
 
 ## Build status
 
-The tabbed interface source is now implemented, but it has not yet been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
+The tabbed interface and metadata parser source are implemented, but neither has been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
 
 ## Security and ownership
 
