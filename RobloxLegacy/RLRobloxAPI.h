@@ -4,6 +4,7 @@
 
 @interface RLRobloxAPI : NSObject {
     id<RLRobloxAPIRequestDelegate> _delegate;
+    NSMutableData *_responseData;
 }
 @property(nonatomic, assign) id<RLRobloxAPIRequestDelegate> delegate;
 
