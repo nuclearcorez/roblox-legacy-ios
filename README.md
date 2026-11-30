@@ -16,7 +16,7 @@ The intended Theos build target and required legacy SDK/toolchain are documented
 
 - An iOS 6-style UIKit interface prototype with Games, Favorites, search filtering, and Diagnostics tabs. This is a clean reconstruction of the legacy-era layout, not a pixel-perfect extraction of the proprietary original UI.
 - A typed `RLExperience` model and `RLDiscoveryAdapter` that build metadata URLs for known universe IDs and parse the public games metadata response. See [docs/discovery-adapter.md](docs/discovery-adapter.md).
-- An HTTPS JSON request helper that retains normal TLS certificate validation.
+- An HTTPS JSON request helper with explicit connection ownership/cancellation, HTTP status handling, and a 2 MiB response cap. It retains normal TLS certificate validation and supports one request at a time.
 - An IPA inspection script and a manual GitHub Actions workflow.
 
 **Important:** the metadata adapter does not implement Roblox's global Discover feed, search, authentication, joining, or gameplay. It has not yet been wired into the UI or tested against a live iOS 6 device.
@@ -40,7 +40,7 @@ A real multiplayer client requires a compatible game engine and an understood, s
 
 ## Build status
 
-The tabbed interface and metadata parser source are implemented, but neither has been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
+The tabbed interface, metadata parser, and hardened single-request networking helper are implemented in source, but none has been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
 
 ## Security and ownership
 
