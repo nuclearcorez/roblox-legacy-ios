@@ -41,7 +41,7 @@ static void RLCollectUniverseIDs(id value, NSMutableArray *results)
     if (![escaped length])
         return nil;
     NSString *urlString = [NSString stringWithFormat:
-        @"https://apis.roblox.com/search-api/omni-search?searchQuery=%@&sessionId=robloxlegacy-ios&pageType=all",
+        @"https://apis.roblox.com/search-api/omni-search?SearchQuery=%@&SessionId=robloxlegacy-ios&pageType=all",
         escaped];
     return [NSURL URLWithString:urlString];
 }
@@ -50,8 +50,8 @@ static void RLCollectUniverseIDs(id value, NSMutableArray *results)
 {
     NSMutableArray *results = [NSMutableArray array];
     RLCollectUniverseIDs(response, results);
-    if ([results count] > 25)
-        return [results subarrayWithRange:NSMakeRange(0, 25)];
+    if ([results count] > 10)
+        return [results subarrayWithRange:NSMakeRange(0, 10)];
     return results;
 }
 
