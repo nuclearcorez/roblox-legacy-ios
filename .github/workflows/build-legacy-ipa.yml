@@ -94,6 +94,10 @@ jobs:
               plistlib.dump(info, stream, fmt=plistlib.FMT_XML, sort_keys=True)
           with (app / "Info.plist").open("rb") as stream:
               plistlib.load(stream)
+          launch_image = Path("RobloxLegacy/Default-568h@2x.png")
+          if not launch_image.is_file():
+              raise SystemExit("Missing iPhone 5 4-inch launch image")
+          (app / launch_image.name).write_bytes(launch_image.read_bytes())
           if not (app / "RobloxLegacy").is_file():
               raise SystemExit("Built app bundle is missing its RobloxLegacy executable")
           out = Path("dist/RobloxLegacy-ARMv7-iOS6.ipa")
