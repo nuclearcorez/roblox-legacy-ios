@@ -1,0 +1,90 @@
+name: Build Roblox Legacy ARMv7 IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-legacy-ipa.yml"
+      - "RobloxLegacy/**"
+      - "build/**"
+      - "tools/verify_ipa_target.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-ipa-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # The pinned legacy linker bootstrap requires native Apple Silicon macOS.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out Roblox Legacy source
+        uses: actions/checkout@v4
+
+      - name: Check runner architecture and Xcode
+        run: |
+          test "$(uname -m)" = "arm64"
+          xcode-select -p
+          xcrun --version
+          brew --version
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Bootstrap pinned iOS 6.1 ARMv7 toolchain
+        run: |
+          git clone https://github.com/OpenRevive/legacy-toolkit.git "$RUNNER_TEMP/legacy-toolkit"
+          cd "$RUNNER_TEMP/legacy-toolkit"
+          python3 tools/theos/bootstrap.py
+          . "$HOME/theos/bin/../env.sh" 2>/dev/null || true
+          python3 tools/theos/doctor.py
+
+      - name: Build application
+        run: |
+          export THEOS="$HOME/theos"
+          cd build
+          gmake clean all messages=yes
+
+      - name: Package and verify IPA
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          app = Path("build/.theos/_/Applications/RobloxLegacy.app")
+          if not app.is_dir():
+              raise SystemExit("Theos did not stage RobloxLegacy.app")
+          info = app / "Info.plist"
+          if not info.is_file():
+              raise SystemExit("Built app is missing Info.plist")
+          out = Path("dist/RobloxLegacy-ARMv7-iOS6.ipa")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+              for path in sorted(app.rglob("*")):
+                  if path.is_file():
+                      archive.write(path, "Payload/RobloxLegacy.app/" + path.relative_to(app).as_posix())
+          print("Created", out, "bytes:", out.stat().st_size)
+          PY
+          python3 tools/verify_ipa_target.py dist/RobloxLegacy-ARMv7-iOS6.ipa
+          unzip -l dist/RobloxLegacy-ARMv7-iOS6.ipa
+
+      - name: Upload verified IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RobloxLegacy-ARMv7-iOS6
+          path: dist/RobloxLegacy-ARMv7-iOS6.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RobloxLegacy-build-logs
+          path: |
+            build/.theos/log/
+            build/.theos/obj/
+          if-no-files-found: ignore
+          retention-days: 7
