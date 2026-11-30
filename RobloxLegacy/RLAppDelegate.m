@@ -358,8 +358,6 @@
 
     UITabBarController *tabs = [[[UITabBarController alloc] init] autorelease];
     tabs.tabBar.tintColor = [UIColor colorWithRed:0.12 green:0.43 blue:0.69 alpha:1.0];
-    tabs.tabBar.barStyle = UIBarStyleBlack;
-    tabs.tabBar.translucent = NO;
     tabs.viewControllers = [NSArray arrayWithObjects:gamesNavigation, favoritesNavigation, moreNavigation, nil];
     self.window.rootViewController = tabs;
     [self.window makeKeyAndVisible];
