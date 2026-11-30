@@ -39,12 +39,13 @@ jobs:
           git clone https://github.com/OpenRevive/legacy-toolkit.git "$RUNNER_TEMP/legacy-toolkit"
           cd "$RUNNER_TEMP/legacy-toolkit"
           python3 tools/theos/bootstrap.py
-          . "$HOME/theos/bin/../env.sh" 2>/dev/null || true
+          . tools/theos/env.sh
           python3 tools/theos/doctor.py
 
       - name: Build application
         run: |
           export THEOS="$HOME/theos"
+          export THEOS_LEGACY_PREFIX="$THEOS/toolchain/legacy"
           cd build
           gmake clean all messages=yes
 
@@ -56,8 +57,7 @@ jobs:
           app = Path("build/.theos/_/Applications/RobloxLegacy.app")
           if not app.is_dir():
               raise SystemExit("Theos did not stage RobloxLegacy.app")
-          info = app / "Info.plist"
-          if not info.is_file():
+          if not (app / "Info.plist").is_file():
               raise SystemExit("Built app is missing Info.plist")
           out = Path("dist/RobloxLegacy-ARMv7-iOS6.ipa")
           out.parent.mkdir(parents=True, exist_ok=True)
