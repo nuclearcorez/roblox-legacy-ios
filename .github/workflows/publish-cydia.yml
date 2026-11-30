@@ -1,0 +1,73 @@
+name: Publish Cydia Repository
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "cydia/**"
+      - ".github/workflows/publish-cydia.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build APT repository
+        run: |
+          set -euo pipefail
+          mkdir -p site/debs
+          cp -a cydia/debs/. site/debs/
+          cd site
+          if find debs -maxdepth 1 -type f -name '*.deb' -print -quit | grep -q .; then
+            dpkg-scanpackages --arch iphoneos-arm debs /dev/null > Packages
+          else
+            : > Packages
+          fi
+          gzip -n -9 -c Packages > Packages.gz
+          cat > Release <<'EOF'
+          Origin: nuclearcorez
+          Label: Roblox Legacy
+          Suite: stable
+          Version: 1.0
+          Codename: ios6
+          Architectures: iphoneos-arm
+          Components: main
+          Description: Independent Roblox Legacy compatibility research packages
+          EOF
+          {
+            echo "MD5Sum:"
+            md5sum Packages Packages.gz | awk '{printf " %s %8s %s\n", $1, $2, $2==0 ? "Packages" : ""}'
+          } >> Release
+          {
+            echo "SHA256:"
+            sha256sum Packages Packages.gz | awk '{printf " %s %8s %s\n", $1, $2, $3}'
+          } >> Release
+          cp ../cydia/index.html index.html
+          cp ../cydia/README.md REPOSITORY-INFO.md
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
