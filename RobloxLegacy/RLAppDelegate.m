@@ -235,14 +235,20 @@
     if (_showDiagnostics)
         return;
 
-    if ([_experiences count] > indexPath.row) {
-        RLExperience *experience = [_experiences objectAtIndex:indexPath.row];
-        NSString *details = [NSString stringWithFormat:
-            @"Universe ID: %lld\nRoot place ID: %lld\nPlaying: %ld\nMax players: %ld\nVisits: %lld\n\nThis build only loads public metadata. It cannot launch or join a game yet.",
-            experience.universeID, experience.rootPlaceID, (long)experience.playing,
-            (long)experience.maxPlayers, experience.visits];
-        [self showMessage:experience.name message:details];
-        return;
+    NSString *selectedRow = [_visibleRows objectAtIndex:indexPath.row];
+    NSEnumerator *enumerator = [_experiences objectEnumerator];
+    RLExperience *experience = nil;
+    while ((experience = [enumerator nextObject])) {
+        NSString *experienceRow = [NSString stringWithFormat:@"%@  ·  %ld playing",
+            experience.name, (long)experience.playing];
+        if ([experienceRow isEqualToString:selectedRow]) {
+            NSString *details = [NSString stringWithFormat:
+                @"Universe ID: %lld\\nRoot place ID: %lld\\nPlaying: %ld\\nMax players: %ld\\nVisits: %lld\\n\\nThis build only loads public metadata. It cannot launch or join a game yet.",
+                experience.universeID, experience.rootPlaceID, (long)experience.playing,
+                (long)experience.maxPlayers, experience.visits];
+            [self showMessage:experience.name message:details];
+            return;
+        }
     }
 
     [self showMessage:@"Not connected"
