@@ -56,20 +56,23 @@
 - (void)loadView
 {
     UIView *root = [[[UIView alloc] initWithFrame:[[UIScreen mainScreen] applicationFrame]] autorelease];
-    root.backgroundColor = [UIColor colorWithRed:0.91 green:0.92 blue:0.94 alpha:1.0];
+    root.backgroundColor = [UIColor colorWithRed:0.055 green:0.12 blue:0.19 alpha:1.0];
 
     if (!_showDiagnostics) {
         _searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, root.bounds.size.width, 44)];
         _searchBar.delegate = self;
-        _searchBar.placeholder = @"Search Roblox experiences";
+        _searchBar.placeholder = @"Search games";
+        _searchBar.tintColor = [UIColor colorWithRed:0.12 green:0.42 blue:0.68 alpha:1.0];
         _searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
         [root addSubview:_searchBar];
     }
 
     CGFloat top = _showDiagnostics ? 0 : 44;
     _tableView = [[UITableView alloc] initWithFrame:CGRectMake(0, top, root.bounds.size.width,
-                         root.bounds.size.height - top) style:UITableViewStyleGrouped];
+                         root.bounds.size.height - top) style:UITableViewStylePlain];
     _tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _tableView.backgroundColor = [UIColor colorWithRed:0.055 green:0.12 blue:0.19 alpha:1.0];
+    _tableView.separatorColor = [UIColor colorWithRed:0.10 green:0.28 blue:0.42 alpha:1.0];
     _tableView.dataSource = self;
     _tableView.delegate = self;
     [root addSubview:_tableView];
@@ -79,6 +82,24 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    self.navigationController.navigationBar.tintColor = [UIColor colorWithRed:0.10 green:0.34 blue:0.55 alpha:1.0];
+    self.navigationController.navigationBar.translucent = NO;
+    UIView *brand = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 142, 32)] autorelease];
+    UIView *mark = [[[UIView alloc] initWithFrame:CGRectMake(1, 5, 22, 22)] autorelease];
+    mark.backgroundColor = [UIColor colorWithRed:0.91 green:0.18 blue:0.16 alpha:1.0];
+    mark.transform = CGAffineTransformMakeRotation(-0.16);
+    UIView *hole = [[[UIView alloc] initWithFrame:CGRectMake(7, 11, 9, 9)] autorelease];
+    hole.backgroundColor = [UIColor colorWithRed:0.10 green:0.34 blue:0.55 alpha:1.0];
+    hole.transform = CGAffineTransformMakeRotation(-0.16);
+    [brand addSubview:mark];
+    [brand addSubview:hole];
+    UILabel *wordmark = [[[UILabel alloc] initWithFrame:CGRectMake(30, 0, 110, 32)] autorelease];
+    wordmark.text = @"ROBLOX";
+    wordmark.textColor = [UIColor whiteColor];
+    wordmark.backgroundColor = [UIColor clearColor];
+    wordmark.font = [UIFont boldSystemFontOfSize:22.0];
+    [brand addSubview:wordmark];
+    self.navigationItem.titleView = brand;
     if (!_showDiagnostics && [_screenTitle isEqualToString:@"Games"]) {
         self.navigationItem.rightBarButtonItem = [[[UIBarButtonItem alloc]
             initWithTitle:@"Load IDs" style:UIBarButtonItemStylePlain
@@ -226,10 +247,12 @@
 
     NSString *value = [_visibleRows objectAtIndex:indexPath.row];
     cell.textLabel.text = value;
-    cell.textLabel.font = [UIFont boldSystemFontOfSize:15.0];
+    cell.backgroundColor = [UIColor colorWithRed:0.10 green:0.27 blue:0.40 alpha:1.0];
+    cell.textLabel.textColor = [UIColor whiteColor];
+    cell.textLabel.font = [UIFont boldSystemFontOfSize:16.0];
     cell.detailTextLabel.text = _showDiagnostics ? @"Current build information" :
         @"Public metadata only — joining is not available";
-    cell.detailTextLabel.textColor = [UIColor grayColor];
+    cell.detailTextLabel.textColor = [UIColor colorWithRed:0.78 green:0.85 blue:0.90 alpha:1.0];
     cell.selectionStyle = _showDiagnostics ? UITableViewCellSelectionStyleNone : UITableViewCellSelectionStyleBlue;
     cell.accessoryType = (!_showDiagnostics && [_experiences count] > 0) ?
         UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
@@ -334,6 +357,9 @@
     moreNavigation.tabBarItem = [[[UITabBarItem alloc] initWithTitle:@"More" image:nil tag:2] autorelease];
 
     UITabBarController *tabs = [[[UITabBarController alloc] init] autorelease];
+    tabs.tabBar.tintColor = [UIColor colorWithRed:0.12 green:0.43 blue:0.69 alpha:1.0];
+    tabs.tabBar.barStyle = UIBarStyleBlack;
+    tabs.tabBar.translucent = NO;
     tabs.viewControllers = [NSArray arrayWithObjects:gamesNavigation, favoritesNavigation, moreNavigation, nil];
     self.window.rootViewController = tabs;
     [self.window makeKeyAndVisible];
