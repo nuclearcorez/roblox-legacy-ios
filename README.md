@@ -14,12 +14,12 @@ The intended Theos build target and required legacy SDK/toolchain are documented
 
 ## Current source
 
-- An iOS 6-style UIKit interface prototype with Games, Favorites, search filtering, and Diagnostics tabs. This is a clean reconstruction of the legacy-era layout, not a pixel-perfect extraction of the proprietary original UI.
-- A typed `RLExperience` model and `RLDiscoveryAdapter` that build metadata URLs for known universe IDs and parse the public games metadata response. See [docs/discovery-adapter.md](docs/discovery-adapter.md).
+- An iOS 6-style UIKit interface prototype with Games, Favorites, search filtering, and Diagnostics tabs. Games now has a **Load IDs** action for manually supplied universe IDs. This is a clean reconstruction of the legacy-era layout, not a pixel-perfect extraction of the proprietary original UI.
+- A typed `RLExperience` model and `RLDiscoveryAdapter` that build metadata URLs for known universe IDs and parse the public games metadata response. The Games screen is wired to this known-ID lookup and displays returned metadata. See [docs/discovery-adapter.md](docs/discovery-adapter.md).
 - An HTTPS JSON request helper with explicit connection ownership/cancellation, HTTP status handling, and a 2 MiB response cap. It retains normal TLS certificate validation and supports one request at a time.
 - An IPA inspection script and a manual GitHub Actions workflow.
 
-**Important:** the metadata adapter does not implement Roblox's global Discover feed, search, authentication, joining, or gameplay. It has not yet been wired into the UI or tested against a live iOS 6 device.
+**Important:** this is a known-universe-ID metadata lookup, not Roblox's global Discover feed or global search. It does not implement authentication, joining, or gameplay. Live service compatibility and iOS 6 TLS negotiation are unverified.
 
 ## Inspect the two reference IPAs
 
@@ -40,7 +40,7 @@ A real multiplayer client requires a compatible game engine and an understood, s
 
 ## Build status
 
-The tabbed interface, metadata parser, and hardened single-request networking helper are implemented in source, but none has been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
+The tabbed interface, known-ID metadata lookup flow, parser, and hardened single-request networking helper are implemented in source, but none has been compiled or device-tested. There is not yet an Xcode project or a verified ARMv7 build pipeline. A successful build must be tested on an actual iPhone 5 running iOS 6.1.4; a modern simulator build is not sufficient.
 
 ## Security and ownership
 
