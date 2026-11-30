@@ -8,6 +8,10 @@ The goal is to investigate whether a legacy-compatible client can reach Roblox s
 
 The active rebuild plan is documented in [docs/rebuild-architecture.md](docs/rebuild-architecture.md). The target remains ARMv7 / iOS 6.1.4. We are rebuilding the app shell and service compatibility layer cleanly; the historical IPA is a research reference, not code to redistribute. No working multiplayer client or installable IPA is claimed yet.
 
+## ARMv7 build setup
+
+The intended Theos build target and required legacy SDK/toolchain are documented in [build/README.md](build/README.md). Before publishing an IPA, run [the target verifier](tools/verify_ipa_target.py) to confirm ARMv7 and iOS deployment compatibility.
+
 ## Current source
 
 - A minimal UIKit application shell targeting the iOS 6 era.
