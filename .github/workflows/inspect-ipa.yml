@@ -23,6 +23,9 @@ jobs:
             "https://github.com/nuclearcorez/roblox-legacy-ios/releases/download/Robloxnew/com.roblox.robloxmobile-2.748.1526-Decrypted.ipa" \
             --output modern-reference.ipa
 
+      - name: Validate inspection script
+        run: python3 -m py_compile tools/inspect_ipa.py
+
       - name: Inspect IPA metadata and executable architectures
         run: |
           python3 tools/inspect_ipa.py legacy-ios6.ipa modern-reference.ipa
