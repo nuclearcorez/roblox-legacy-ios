@@ -10,24 +10,27 @@
 
 ## Chosen engineering direction
 
-Build a clean-room, 32-bit client shell and compatibility layer around documented/public service behavior. Treat the historical iOS 6 IPA as a research reference for protocol and engine architecture, not as source code to copy into this public repository. The modern ARM64 IPA is a behavior/reference source only; its executable code cannot run on ARMv7.
+**Hybrid target: retain the legacy iOS 6 interface and ARMv7 client foundation, while adapting verified modern Roblox service/API behavior behind a new compatibility layer.** The old UI is the presentation baseline; modern service behavior is the protocol reference. Do not transplant the modern ARM64 executable, frameworks, or compiled backend into the old app: ARM64 code cannot execute on the iPhone 5's ARMv7 CPU, and modern APIs may require newer TLS, authentication, or platform capabilities.
+
+Build a clean-room compatibility layer that translates between the legacy app's expected data and currently verified service responses. Treat both historical and modern IPAs as research references, not source code to copy into this public repository. Reuse only original project code and documented/public behavior; do not redistribute Roblox proprietary binaries or assets.
 
 The old client binary appears to contain a native Roblox engine, but this repository does not contain a redistributable copy of that engine. The project must not claim to be a working game client until an authorized engine is available and successfully launches a real session.
 
 ## Architecture
 
-1. **iOS 6 application layer**
-   - UIKit code compatible with the iOS 6 SDK and manual reference counting.
-   - Home, game/place details, connection state, and diagnostics screens.
-   - No credential collection in the prototype UI.
+1. **Legacy iOS 6 presentation layer**
+   - Recreate/retain the old client's visual layout, navigation, menus, and iPhone-sized interaction patterns using iOS 6-compatible UIKit.
+   - Keep UI code separate from networking and game-session logic.
+   - No credential collection in prototype screens.
 
-2. **Service compatibility layer**
-   - HTTPS only, normal certificate validation.
-   - Public, unauthenticated discovery and metadata calls first.
-   - Explicit request/response models and endpoint tests.
-   - Authentication is out of scope until an official, safe, supported flow is identified. Never ask users to paste passwords, .ROBLOSECURITY cookies, join tickets, or private tokens into this app.
+2. **Modern-service compatibility layer**
+   - Study modern-client behavior and official/public documentation to identify current service contracts.
+   - Implement verified discovery, metadata, and other permitted service calls with explicit request/response models and fixture tests.
+   - Translate modern responses into the legacy UI's data model; isolate version-specific endpoint logic behind adapters.
+   - HTTPS only with normal certificate validation. Do not assume modern endpoints work on iOS 6; test TLS and server requirements on-device.
+   - Authentication and session creation require an official, safe, supported flow. Never ask users to paste passwords, .ROBLOSECURITY cookies, join tickets, or private tokens into the app.
 
-3. **Legacy engine boundary**
+3. **Legacy ARMv7 game-engine boundary**
    - Define a narrow interface for launching a place with a validated join configuration.
    - Do not mix API code with engine internals.
    - Do not copy proprietary Roblox executable code, frameworks, or assets into this repository or its public Cydia package.
@@ -52,9 +55,10 @@ The old client binary appears to contain a native Roblox engine, but this reposi
 - [ ] Install and launch on a physical iPhone 5 running iOS 6.1.4.
 
 ### M2 — Public service compatibility
-- [ ] Identify currently supported, unauthenticated endpoints from official documentation or observed public behavior.
-- [ ] Implement only verified request/response formats.
-- [ ] Add fixture-based tests for parsing and error handling.
+- [ ] Compare modern-client behavior with official documentation and identify currently supported service contracts.
+- [ ] Implement only verified request/response formats behind versioned adapters.
+- [ ] Translate verified service data into the legacy UI's models.
+- [ ] Add fixture-based tests for parsing, errors, and compatibility mapping.
 - [ ] Confirm TLS works on the target OS without disabling certificate validation.
 
 ### M3 — Session and game transport research
