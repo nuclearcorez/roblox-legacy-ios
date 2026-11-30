@@ -77,6 +77,22 @@ Observed strings include:
 
 The binary also contains old plain-HTTP URL literals. Their presence does **not** mean those endpoints are currently available or that a new client should disable TLS validation. Any compatibility implementation should use HTTPS with normal certificate validation.
 
+## Follow-up: retained Mach-O symbols
+
+A second pass with LLVM's Mach-O symbol-table reader confirms that the executable retains a substantial local C++ symbol table; it is not completely stripped. Selected symbol-table entries include:
+
+| Symbol / component | Address | What it establishes |
+|---|---:|---|
+| `RBX::LoginService` class descriptor | `0x00731680` | The native login service has compiled reflection metadata. |
+| `RBX::LoginService` destructor | `0x00c97b40` | A concrete native LoginService method is present. |
+| `RBX::CookiesService` class descriptor | `0x007391b0` | The cookie service also has native reflection metadata. |
+| `Teleporter::teleportImpl(PlaceLauncher, ...)` | `0x0003b8d8` | A concrete native teleport implementation exists. |
+| Boost callback wrapper referencing `JoinGameRequest` | `0x00030380` | The game-join callback is wired into native code, although this wrapper is not the implementation itself. |
+
+The symbol table also contains the `PlaceLauncher` callback wrappers and reflection/type metadata for login and cookie services. This gives us better anchors for later disassembly, but it does not yet reveal the login POST body or the complete launch response parser.
+
+**Important limitation:** the login-related implementation is not exposed as a clearly named standalone function in the symbols inspected so far. The addresses above identify metadata, a destructor, a teleport method, and callback machinery—not a recovered authentication protocol. We should not guess request fields or response schemas from these names.
+
 ## Recommended engineering order
 
 1. Continue static analysis of the ARMv7 executable: Objective-C class/selector metadata, imported symbols, URL construction call sites, and the code around `PlaceLauncher`.
